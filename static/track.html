@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MUTTA 貨態查詢</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Noto Sans TC', sans-serif; background: #fdf9f3; }
+  .page-container { max-width: 480px; min-height: 100vh; margin: 0 auto; background: #fdf9f3; }
+  .serif { font-family: 'Noto Serif TC', serif; }
+  .mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+  .beta-header { border-bottom: 1px solid #f0e6d2; }
+  .beta-accent { color: #a16207; }
+  .beta-card { background: #fffdf9; border: 1px solid #f0e6d2; border-radius: 16px; box-shadow: 0 2px 6px rgba(139, 109, 54, 0.06); }
+  .beta-card-header { background: linear-gradient(to bottom, #faf4e8, #fffdf9); border-bottom: 1px dashed #e8d9b5; }
+  .beta-chip { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+  .beta-divider { border-top: 1px dashed #e8d9b5; position: relative; }
+  .beta-divider::before { content: '✦'; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #fffdf9; padding: 0 8px; color: #d4a574; font-size: 10px; }
+  .beta-input { background: white; border: 1px solid #f0e6d2; transition: all .15s; }
+  .beta-input:focus { outline: none; border-color: #d4a574; box-shadow: 0 0 0 3px rgba(212, 165, 116, 0.15); }
+  .beta-btn-search { background: #292524; color: #fef3c7; transition: all .15s; }
+  .beta-btn-search:hover:not(:disabled) { background: #44403c; }
+  .beta-btn-search:disabled { opacity: 0.5; cursor: wait; }
+  .dot-done { background: #10b981; box-shadow: 0 0 0 4px rgba(16,185,129,0.15); }
+  .line-done { background: #10b981; }
+  .btn-711 { background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: white; transition: all .15s; box-shadow: 0 2px 8px rgba(234, 88, 12, 0.25); }
+  .btn-711:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35); }
+  .btn-711:active { transform: translateY(0); }
+  .btn-sf { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); color: white; transition: all .15s; box-shadow: 0 2px 8px rgba(185, 28, 28, 0.25); }
+  .btn-sf:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(185, 28, 28, 0.35); }
+  .btn-sf:active { transform: translateY(0); }
+  .btn-other { background: linear-gradient(135deg, #525252 0%, #404040 100%); color: white; transition: all .15s; }
+  .btn-mini-copy { background: transparent; color: #78716c; transition: all .15s; text-decoration: underline; text-underline-offset: 4px; text-decoration-style: dashed; }
+  .btn-mini-copy:hover { color: #1c1917; }
+  .btn-line { background: #06c755; color: white; transition: all .15s; }
+  .btn-line:hover { background: #05b04a; }
+  .toast-show { animation: toastSlide 0.3s ease-out forwards; }
+  @keyframes toastSlide { 0% { opacity: 0; transform: translate(-50%, -20px); } 100% { opacity: 1; transform: translate(-50%, 0); } }
+  .spinner { border: 2px solid rgba(212, 165, 116, 0.2); border-top: 2px solid #a16207; border-radius: 50%; width: 32px; height: 32px; animation: spin 0.8s linear infinite; margin: 0 auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="page-container">
+
+  <header class="beta-header px-6 pt-8 pb-6">
+    <div class="flex items-center gap-2 mb-1">
+      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-red-600 flex items-center justify-center text-white font-bold text-xs">M</div>
+      <span class="text-sm font-bold text-stone-800">MUTTA</span>
+      <span class="text-stone-400">·</span>
+      <span class="text-xs beta-accent font-medium">貨態查詢系統</span>
+    </div>
+    <h1 class="serif text-[28px] text-stone-900 mt-4 font-bold leading-snug">查詢您的<br>出貨明細</h1>
+    <p class="text-xs text-stone-600 mt-3 leading-relaxed">輸入收件人手機,一鍵複製單號並前往物流官方頁面</p>
+    <div class="mt-5 flex items-center gap-2 text-amber-600">
+      <div class="h-px flex-1 bg-amber-300/60"></div>
+      <span class="text-xs">✦</span>
+      <div class="h-px flex-1 bg-amber-300/60"></div>
+    </div>
+  </header>
+
+  <div class="px-6 py-5">
+    <div class="text-[10px] font-semibold beta-accent mb-2 tracking-wide">收件人手機</div>
+    <div class="flex gap-2">
+      <input type="tel" id="phoneInput" placeholder="請輸入收件人手機" inputmode="numeric"
+             class="beta-input flex-1 px-4 py-3 rounded-lg text-sm mono"
+             onkeydown="if(event.key==='Enter') handleSearch()">
+      <button id="searchBtn" onclick="handleSearch()" class="beta-btn-search px-5 py-3 rounded-lg text-sm font-semibold">查詢</button>
+    </div>
+  </div>
+
+  <!-- ① 初始狀態 -->
+  <div id="state-initial" class="px-6 pb-10 pt-2 text-center">
+    <div class="mt-4 mb-5">
+      <div class="text-6xl mb-3 opacity-40">📦</div>
+      <div class="text-sm text-stone-600 leading-relaxed">
+        輸入您在訂單中填寫的<br>收件人手機號碼<br>即可查詢所有近期出貨紀錄
+      </div>
+    </div>
+    <div class="beta-divider mt-8 mb-6"></div>
+    <div class="text-[10px] beta-accent font-semibold tracking-wide mb-3">支援物流</div>
+    <div class="flex justify-center gap-6">
+      <div class="text-center">
+        <div class="w-12 h-12 mx-auto rounded-full bg-orange-100 flex items-center justify-center text-xl mb-1 shadow-sm">🏪</div>
+        <div class="text-[10px] text-stone-600 font-semibold">7-ELEVEN</div>
+        <div class="text-[9px] text-stone-400">取貨 / 取貨付款</div>
+      </div>
+      <div class="text-center">
+        <div class="w-12 h-12 mx-auto rounded-full bg-red-100 flex items-center justify-center text-xl mb-1 shadow-sm">🚚</div>
+        <div class="text-[10px] text-stone-600 font-semibold">順豐速運</div>
+        <div class="text-[9px] text-stone-400">宅配</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② Loading -->
+  <div id="state-loading" class="hidden px-6 py-16 text-center">
+    <div class="spinner"></div>
+    <div class="text-xs text-stone-500 mt-4">查詢中...</div>
+  </div>
+
+  <!-- ③ 有結果 -->
+  <div id="state-results" class="hidden px-6 pb-6">
+    <div class="pb-4">
+      <div class="text-sm text-stone-700">親愛的會員,以下是您的出貨明細</div>
+      <div class="mt-2 flex items-center gap-2">
+        <span class="beta-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold">
+          📦 共 <span id="orderCount">0</span> 筆訂單
+        </span>
+      </div>
+    </div>
+    <div id="ordersContainer" class="space-y-4 -mx-1"></div>
+    <div class="pt-4 pb-2 text-center text-[10px] text-stone-400 leading-relaxed">
+      ⓘ 點按鈕後系統會自動複製單號<br>並跳轉至官方查詢頁
+    </div>
+  </div>
+
+  <!-- ④ 查無資料 -->
+  <div id="state-empty" class="hidden px-6 pb-10 pt-2 text-center">
+    <div class="mt-4 mb-5">
+      <div class="text-6xl mb-3">🔍</div>
+      <div class="serif text-lg font-bold text-stone-800 mb-2">查無收件資料</div>
+      <div class="text-xs text-stone-600 leading-relaxed">
+        請確認收件人手機號碼是否正確<br>或聯絡客服協助您查詢
+      </div>
+    </div>
+    <div class="beta-divider mt-8 mb-6"></div>
+    <div class="text-[10px] beta-accent font-semibold tracking-wide mb-3">需要協助?</div>
+    <a href="https://line.me/R/ti/p/@your-line-id" target="_blank"
+       class="btn-line inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-bold shadow-sm">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+      </svg>
+      <span>加入 Line 客服</span>
+    </a>
+    <div class="mt-4 text-[10px] text-stone-400">客服回覆時間:工作日週一至週五 13:00-19:00</div>
+  </div>
+
+  <!-- ⑤ 錯誤狀態 -->
+  <div id="state-error" class="hidden px-6 pb-10 pt-2 text-center">
+    <div class="mt-4 mb-5">
+      <div class="text-6xl mb-3">⚠️</div>
+      <div class="serif text-lg font-bold text-stone-800 mb-2">系統暫時無法連線</div>
+      <div class="text-xs text-stone-600 leading-relaxed">
+        請稍後再試,或聯絡客服
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="px-6 pb-6 pt-2 text-center text-[10px] text-stone-400 border-t border-stone-100 mt-4">
+    <div class="flex items-center justify-center gap-1.5 text-amber-600 mb-1">
+      <div class="h-px w-6 bg-amber-300/60"></div>
+      <span class="text-[10px]">✦</span>
+      <div class="h-px w-6 bg-amber-300/60"></div>
+    </div>
+    <div>MUTTA · 貨態查詢系統</div>
+    <div class="text-[9px] mt-0.5">資料每日更新 · 保留最近 30 天出貨紀錄</div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed left-1/2 top-20 z-50 transform -translate-x-1/2 toast-show">
+    <div class="bg-stone-900 text-amber-50 text-xs px-4 py-3 rounded-lg shadow-xl max-w-[320px] text-center leading-relaxed">
+      <div class="font-semibold mb-0.5">✅ 已複製 <span class="font-mono text-amber-300" id="toastTracking"></span></div>
+      <div class="text-amber-200/80 text-[10px]" id="toastHint"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function showState(state) {
+  ['initial','loading','results','empty','error'].forEach(s => {
+    const el = document.getElementById('state-' + s);
+    if (el) el.classList.add('hidden');
+  });
+  const target = document.getElementById('state-' + state);
+  if (target) target.classList.remove('hidden');
+}
+
+function showToast(tracking, hint) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastTracking').textContent = tracking;
+  document.getElementById('toastHint').textContent = hint;
+  toast.classList.remove('hidden');
+  toast.classList.remove('toast-show');
+  void toast.offsetWidth;
+  toast.classList.add('toast-show');
+  setTimeout(() => toast.classList.add('hidden'), 2000);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  }
+  return fallbackCopy(text);
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+function mainAction(tracking, redirectUrl) {
+  const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  const hint = isMobile
+    ? '即將跳轉,請長按輸入框選「貼上」'
+    : '即將跳轉,請在查詢頁按 Ctrl+V 貼上';
+  copyText(tracking);
+  showToast(tracking, hint);
+  if (redirectUrl) {
+    setTimeout(() => window.open(redirectUrl, '_blank'), 2000);
+  }
+}
+
+function copyOnly(tracking) {
+  copyText(tracking);
+  showToast(tracking, '已複製到剪貼簿');
+}
+
+// 格式化日期: 2026-04-15T14:32:00 -> 2026-04-15 14:32
+function formatDT(iso) {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  } catch (e) { return iso; }
+}
+
+// 渲染單筆訂單卡
+function renderOrderCard(order, index) {
+  const carrier = order.carrier;
+  let carrierLabel, carrierIcon, carrierBg, btnClass, btnText, carrierNameShort;
+  if (carrier === '711') {
+    carrierLabel = '7-ELEVEN'; carrierIcon = '🏪'; carrierBg = 'bg-orange-100 text-orange-600';
+    btnClass = 'btn-711'; btnText = '🔗 複製單號並前往 7-11 查詢';
+    carrierNameShort = (order.logistics_type || '').includes('付款') ? '取貨付款' : '純取貨';
+  } else if (carrier === 'sf') {
+    carrierLabel = '順豐速運'; carrierIcon = '🚚'; carrierBg = 'bg-red-100 text-red-600';
+    btnClass = 'btn-sf'; btnText = '🔗 複製單號並前往順豐查詢';
+    carrierNameShort = '宅配';
+  } else {
+    carrierLabel = '其他物流'; carrierIcon = '📦'; carrierBg = 'bg-gray-100 text-gray-600';
+    btnClass = 'btn-other'; btnText = '📋 複製單號';
+    carrierNameShort = order.logistics_type || '';
+  }
+
+  const redirectUrl = order.redirect_url || '';
+  const idxStr = String(index + 1).padStart(2, '0');
+
+  return `
+    <div class="beta-card overflow-hidden mx-1">
+      <div class="beta-card-header px-5 pt-4 pb-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[10px] beta-accent font-semibold tracking-wide">訂單 ${idxStr}</div>
+            <div class="text-[14px] font-bold text-stone-900 mt-0.5 mono tracking-wide">${escapeHtml(order.order_no)}</div>
+          </div>
+          <div class="text-right">
+            <div class="w-10 h-10 rounded-full ${carrierBg} flex items-center justify-center text-lg mx-auto">${carrierIcon}</div>
+            <div class="text-[10px] text-stone-700 font-bold mt-1">${carrierLabel}</div>
+            <div class="text-[9px] text-stone-500">${escapeHtml(carrierNameShort)}</div>
+          </div>
+        </div>
+        <div class="mt-3 pt-2.5 flex items-center gap-2 text-[10px] text-stone-500 border-t border-dashed border-amber-200">
+          <span>📅 訂單日期</span>
+          <span class="mono">${formatDT(order.create_time)}</span>
+        </div>
+      </div>
+      <div class="px-5 py-5">
+        <div class="flex items-center">
+          <div class="flex flex-col items-center">
+            <div class="w-4 h-4 rounded-full dot-done"></div>
+            <div class="text-[11px] text-stone-700 font-bold mt-2">訂單建立</div>
+            <div class="text-[9px] text-stone-500 font-mono mt-0.5">${formatDT(order.create_time)}</div>
+          </div>
+          <div class="flex-1 h-[2px] line-done mx-1 -mt-6 rounded-full"></div>
+          <div class="flex flex-col items-center">
+            <div class="w-4 h-4 rounded-full dot-done flex items-center justify-center">
+              <span class="text-[8px] text-white leading-none">✓</span>
+            </div>
+            <div class="text-[11px] text-emerald-700 font-bold mt-2">已出貨</div>
+            <div class="text-[9px] text-stone-500 font-mono mt-0.5">${formatDT(order.ship_date)}</div>
+          </div>
+        </div>
+      </div>
+      <div class="mx-5 pb-4">
+        <div class="beta-divider mt-2 mb-4"></div>
+        <div class="flex items-center justify-between mb-1">
+          <div class="text-[10px] beta-accent font-semibold tracking-wide">物流單號</div>
+          <button onclick="copyOnly('${escapeJs(order.tracking_no)}')" class="btn-mini-copy text-[10px] font-medium">
+            📋 單獨複製
+          </button>
+        </div>
+        <div class="mono text-[15px] font-bold text-stone-900 tracking-wide select-all">${escapeHtml(order.tracking_no)}</div>
+      </div>
+      <div class="px-5 pb-5">
+        <button onclick="mainAction('${escapeJs(order.tracking_no)}', '${escapeJs(redirectUrl)}')" class="${btnClass} w-full py-3.5 rounded-lg text-sm font-bold">
+          ${btnText}
+        </button>
+      </div>
+    </div>`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeJs(s) {
+  return String(s).replace(/['\\]/g, '\\$&');
+}
+
+async function handleSearch() {
+  const input = document.getElementById('phoneInput');
+  const btn = document.getElementById('searchBtn');
+  const phone = input.value.replace(/\D/g, '');
+
+  if (!phone) {
+    input.focus();
+    return;
+  }
+
+  showState('loading');
+  btn.disabled = true;
+  btn.textContent = '查詢中';
+
+  try {
+    const res = await fetch('/api/query?phone=' + encodeURIComponent(phone));
+    if (!res.ok) throw new Error('API error: ' + res.status);
+    const data = await res.json();
+
+    if (!data.found || data.count === 0) {
+      showState('empty');
+    } else {
+      document.getElementById('orderCount').textContent = data.count;
+      document.getElementById('ordersContainer').innerHTML =
+        data.orders.map((o, i) => renderOrderCard(o, i)).join('');
+      showState('results');
+    }
+  } catch (err) {
+    console.error(err);
+    showState('error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '查詢';
+  }
+}
+</script>
+
+</body>
+</html>
