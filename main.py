@@ -90,13 +90,13 @@ if STATIC_DIR.exists():
 # 工具函式
 # ======================================================================
 def _classify_carrier(tracking_no: str) -> str:
-    """R 開頭 = 7-11、SF 開頭 = 順豐、其他 = other"""
+    """7-11 = R/T 開頭 12 碼、順豐 = SF 開頭、其他 = other"""
     if not tracking_no:
         return "other"
     t = tracking_no.strip().upper()
     if t.startswith("SF"):
         return "sf"
-    if t.startswith("R"):
+    if t[:1] in ("R", "T") and len(t) == 12 and t[1:].isdigit():
         return "711"
     return "other"
 
